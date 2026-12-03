@@ -53,15 +53,28 @@
     gap:14px;
   }
 
-  /* ---------- Frase do topo ---------- */
+  /* ---------- Título do topo ---------- */
   .tagline{
     text-align:center;
-    font-size:12px;
+    padding:6px 8px 2px;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .tagline .title{
+    font-size:22px;
+    font-weight:700;
+    letter-spacing:-.02em;
+    line-height:1.25;
+    color:var(--text);
+  }
+  .tagline .title .rose{font-size:22px;}
+  .tagline .by{
+    font-size:13px;
+    font-weight:500;
     color:var(--muted);
     letter-spacing:.02em;
-    padding:2px 8px 0;
   }
-  .tagline .rose{font-size:13px;}
 
   .card{
     background:var(--surface);
@@ -366,6 +379,9 @@
     .card{padding:16px;}
     .amount{font-size:24px;}
 
+    .tagline .title{font-size:18px;}
+    .tagline .title .rose{font-size:18px;}
+
     .add-form{grid-template-columns:1fr 1fr;}
     .add-form .name{grid-column:1 / -1;}
     .add-form .btn{grid-column:1 / -1;}
@@ -382,10 +398,13 @@
 
 <div class="app">
 
-  <!-- FRASE DO TOPO -->
-  <p class="tagline">
-    sistema desenvolvido para uso diario | Feito para meu amor Tammy <span class="rose">🥀</span> - By: @dev_esieme
-  </p>
+  <!-- TÍTULO DO TOPO -->
+  <header class="tagline">
+    <span class="title">
+      Sistema desenvolvido para uso diário | Feito para meu amor Tammy <span class="rose">🥀</span>
+    </span>
+    <span class="by">By: @dev_esieme</span>
+  </header>
 
   <!-- RESUMO -->
   <section class="card">

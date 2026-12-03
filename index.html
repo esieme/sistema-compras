@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>Lista de Compras</title>
+<style>
+  :root{
+    --bg:#f5f5f7;
+    --surface:#ffffff;
+    --border:#e4e4e9;
+    --text:#18181b;
+    --muted:#71717a;
+    --primary:#18181b;
+    --primary-text:#ffffff;
+    --warn:#b45309;
+    --danger:#b91c1c;
+    --radius:10px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f0f11;
+      --surface:#17171a;
+      --border:#2a2a30;
+      --text:#f2f2f4;
+      --muted:#9a9aa5;
+      --primary:#f2f2f4;
+      --primary-text:#17171a;
+      --warn:#fbbf24;
+      --danger:#f87171;
+    }
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .app{
+    max-width:720px;
+    margin:0 auto;
+    padding:28px 16px 72px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:18px 20px;
+  }
+
+  /* ---------- Resumo ---------- */
+  .totals{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:16px;
+  }
+  .totals .right{text-align:right;}
+
+  .label{
+    display:block;
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+
+  .amount{
+    display:block;
+    margin-top:4px;
+    font-size:28px;
+    font-weight:650;
+    letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;
+  }
+  .amount.muted{color:var(--muted);}
+  .amount.danger{color:var(--danger);}
+
+  .progress{
+    height:6px;
+    background:var(--border);
+    border-radius:99px;
+    overflow:hidden;
+    margin:16px 0 14px;
+  }
+  .progress-fill{
+    height:100%;
+    width:0;
+    background:var(--primary);
+    border-radius:99px;
+    transition:width .2s ease;
+  }
+  .progress-fill.warn{background:var(--warn);}
+  .progress-fill.over{background:var(--danger);}
+
+  .budget-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .budget-row > span{font-size:13px;color:var(--muted);}
+
+  .field{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    height:38px;
+    padding:0 10px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:var(--surface);
+  }
+  .field:focus-within{border-color:var(--text);}
+  .field .prefix{font-size:13px;color:var(--muted);}
+  .field input{
+    width:110px;
+    border:0;
+    outline:0;
+    padding:0;
+    background:transparent;
+    color:var(--text);
+    font:inherit;
+    font-size:14px;
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* ---------- Botões ---------- */
+  button{font:inherit;cursor:pointer;}
+
+  .btn{
+    height:38px;
+    padding:0 16px;
+    border:1px solid var(--primary);
+    border-radius:8px;
+    background:var(--primary);
+    color:var(--primary-text);
+    font-size:14px;
+    font-weight:600;
+    transition:opacity .15s ease;
+  }
+  .btn:hover{opacity:.88;}
+  .btn:active{opacity:.72;}
+
+  .btn-icon{
+    height:38px;
+    width:38px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:transparent;
+    color:var(--muted);
+    font-size:15px;
+    line-height:1;
+    padding:0;
+  }
+  .btn-icon:hover{color:var(--text);border-color:var(--text);}
+
+  .link{
+    background:none;
+    border:0;
+    padding:4px;
+    color:var(--muted);
+    font-size:13px;
+    text-decoration:underline;
+    text-underline-offset:3px;
+  }
+  .link:hover{color:var(--text);}
+  .link.danger:hover{color:var(--danger);}
+
+  /* ---------- Alerta ---------- */
+  .alert{
+    padding:12px 16px;
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    background:var(--surface);
+    font-size:14px;
+  }
+  .alert.warn{border-color:var(--warn);color:var(--warn);}
+  .alert.danger{border-color:var(--danger);color:var(--danger);}
+
+  /* ---------- Formulário ---------- */
+  .add-form{
+    display:grid;
+    grid-template-columns:1fr 110px 90px auto;
+    gap:8px;
+  }
+  .add-form input,
+  .add-form select{
+    height:42px;
+    min-width:0;
+    padding:0 12px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:var(--surface);
+    color:var(--text);
+    font:inherit;
+    font-size:14px;
+    outline:0;
+  }
+  .add-form input:focus,
+  .add-form select:focus{border-color:var(--text);}
+  .add-form .btn{height:42px;}
+
+  /* ---------- Cabeçalho de seção ---------- */
+  .card-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:6px;
+  }
+  .card-head h2{
+    margin:0;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .count{
+    display:inline-block;
+    min-width:20px;
+    margin-left:4px;
+    padding:0 6px;
+    border:1px solid var(--border);
+    border-radius:99px;
+    background:var(--bg);
+    font-size:12px;
+    font-weight:600;
+    color:var(--muted);
+    text-align:center;
+  }
+
+  /* ---------- Lista ---------- */
+  .list{
+    list-style:none;
+    margin:0;
+    padding:0;
+  }
+
+  .item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:10px 0;
+  }
+  .item + .item{border-top:1px solid var(--border);}
+
+  .item-info{
+    flex:1;
+    min-width:0;
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  .item-name{
+    font-size:15px;
+    font-weight:500;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .item-name.done{color:var(--muted);font-weight:400;}
+  .item-qty{
+    flex-shrink:0;
+    padding:1px 8px;
+    border:1px solid var(--border);
+    border-radius:99px;
+    background:var(--bg);
+    font-size:12px;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+
+  .item-actions{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-shrink:0;
+  }
+
+  .money{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    height:38px;
+    padding:0 10px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:var(--surface);
+  }
+  .money:focus-within{border-color:var(--text);}
+  .money:has(input.invalid){border-color:var(--danger);}
+  .money span{font-size:13px;color:var(--muted);}
+  .money input{
+    width:84px;
+    border:0;
+    outline:0;
+    padding:0;
+    background:transparent;
+    color:var(--text);
+    font:inherit;
+    font-size:14px;
+    font-variant-numeric:tabular-nums;
+  }
+  .money .unit-tag{
+    font-size:11px;
+    color:var(--muted);
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:1px 6px;
+    white-space:nowrap;
+  }
+
+  .value{
+    font-size:14px;
+    font-weight:600;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+  .value.muted{color:var(--muted);font-weight:400;font-size:13px;}
+
+  .empty{
+    margin:14px 0 2px;
+    font-size:14px;
+    color:var(--muted);
+  }
+
+  .footer{
+    display:flex;
+    justify-content:center;
+    padding-top:4px;
+  }
+
+  /* ---------- Responsivo ---------- */
+  @media (max-width:560px){
+    .app{padding:18px 12px 64px;}
+    .card{padding:16px;}
+    .amount{font-size:24px;}
+
+    .add-form{grid-template-columns:1fr 1fr;}
+    .add-form .name{grid-column:1 / -1;}
+    .add-form .btn{grid-column:1 / -1;}
+
+    .item{flex-wrap:wrap;gap:8px;}
+    .item-info{flex-basis:100%;}
+    .item-actions{width:100%;}
+    .money{flex:1;}
+    .money input{width:100%;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- RESUMO -->
+  <section class="card">
+    <div class="totals">
+      <div>
+        <span class="label">Total</span>
+        <span class="amount" id="total">R$ 0,00</span>
+      </div>
+      <div class="right">
+        <span class="label">Disponível</span>
+        <span class="amount muted" id="available">—</span>
+      </div>
+    </div>
+
+    <div class="progress" id="progressWrap" hidden>
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="budget-row">
+      <span>Orçamento</span>
+      <div class="field">
+        <span class="prefix">R$</span>
+        <input id="budgetInput" type="text" inputmode="decimal" placeholder="0,00" aria-label="Orçamento">
+        <button type="button" class="link" id="budgetClear" hidden>Limpar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ALERTA -->
+  <div class="alert" id="alert" hidden></div>
+
+  <!-- ADICIONAR -->
+  <section class="card">
+    <form class="add-form" id="addForm" autocomplete="off">
+      <input class="name" id="itemName" type="text" placeholder="Nome do item" aria-label="Nome do item" required>
+      <input id="itemQty" type="text" inputmode="decimal" placeholder="Qtd" aria-label="Quantidade">
+      <select id="itemUnit" aria-label="Unidade de medida">
+        <option value="un">un</option>
+        <option value="kg">kg</option>
+        <option value="g">g</option>
+        <option value="L">L</option>
+      </select>
+      <button class="btn" type="submit">Adicionar</button>
+    </form>
+  </section>
+
+  <!-- PENDENTES -->
+  <section class="card">
+    <div class="card-head">
+      <h2>Pendentes <span class="count" id="pendingCount">0</span></h2>
+    </div>
+    <ul class="list" id="pendingList"></ul>
+    <p class="empty" id="emptyPending">Nenhum item pendente.</p>
+  </section>
+
+  <!-- CONCLUÍDOS -->
+  <section class="card">
+    <div class="card-head">
+      <h2>Concluídos <span class="count" id="doneCount">0</span></h2>
+      <button type="button" class="link" id="toggleDone" aria-expanded="true">Ocultar</button>
+    </div>
+    <div id="doneWrap">
+      <ul class="list" id="doneList"></ul>
+      <p class="empty" id="emptyDone">Nada concluído ainda.</p>
+    </div>
+  </section>
+
+  <div class="footer">
+    <button type="button" class="link danger" id="resetAll">Nova lista</button>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'lista-compras-v2';
+  var state = { items: [], done: [], budget: null };
+
+  var $ = function (sel) { return document.querySelector(sel); };
+
+  /* ---------- Utilidades ---------- */
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function fmt(n) {
+    return (n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function parseMoney(str) {
+    if (str === null || str === undefined) return NaN;
+    var s = String(str).trim().replace(/[R$\s]/g, '');
+    if (!s) return NaN;
+    if (s.indexOf(',') > -1) s = s.replace(/\./g, '').replace(',', '.');
+    var n = parseFloat(s);
+    if (isNaN(n)) return NaN;
+    return Math.round(n * 100) / 100;
+  }
+
+  function moneyToInput(n) {
+    return (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
+  }
+
+  // valor válido (>= 0) ou 0 se vazio/inválido
+  function safeValue(raw) {
+    var v = parseMoney(raw);
+    return (isNaN(v) || v < 0) ? 0 : v;
+  }
+
+  // Quantidade: aceita decimais (para kg/L/g). Vazio/inválido = 1.
+  function parseQty(raw) {
+    if (raw === null || raw === undefined) return 1;
+    var s = String(raw).trim().replace(/\s/g, '');
+    if (!s) return 1;
+    if (s.indexOf(',') > -1) s = s.replace(/\./g, '').replace(',', '.');
+    var n = parseFloat(s);
+    if (isNaN(n) || n <= 0) return 1;
+    return n;
+  }
+
+  // Normaliza a quantidade para "unidade base" de cálculo:
+  //  - un  -> qtd direta
+  //  - kg  -> qtd em kg
+  //  - g   -> qtd / 1000 (em kg)
+  //  - L   -> qtd em L
+  function baseQty(qty, unit) {
+    var q = parseQty(qty);
+    if (unit === 'g') return q / 1000;
+    return q;
+  }
+
+  // Rótulo do preço conforme a unidade
+  function priceLabel(unit) {
+    switch (unit) {
+      case 'kg': return 'R$/kg';
+      case 'g':  return 'R$/kg';
+      case 'L':  return 'R$/L';
+      default:   return 'R$/un';
+    }
+  }
+
+  // Texto da quantidade para exibir
+  function qtyLabel(qty, unit) {
+    var q = parseQty(qty);
+    var s = (Math.round(q * 1000) / 1000).toString().replace('.', ',');
+    return s + ' ' + (unit || 'un');
+  }
+
+  /* ---------- Cálculo do total ---------- */
+
+  // Valor total de um item = preço (por un/kg/L) × quantidade na unidade base
+  function itemTotal(draft, qty, unit) {
+    var price = safeValue(draft);
+    var q = baseQty(qty, unit);
+    return Math.round(price * q * 100) / 100;
+  }
+
+  // Pendentes contam imediatamente no orçamento
+  function pendingTotal() {
+    var t = 0;
+    for (var i = 0; i < state.items.length; i++) {
+      var it = state.items[i];
+      t += itemTotal(it.draft, it.qty, it.unit || 'un');
+    }
+    return t;
+  }
+
+  function totalSpent() {
+    var t = pendingTotal();
+    for (var i = 0; i < state.done.length; i++) t += state.done[i].value;
+    return t;
+  }
+
+  /* ---------- Persistência ---------- */
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (Array.isArray(data.items)) {
+        state.items = data.items.map(function (it) {
+          return {
+            id: it.id,
+            name: it.name,
+            qty: it.qty,
+            unit: it.unit || 'un',
+            draft: it.draft || ''
+          };
+        });
+      }
+      if (Array.isArray(data.done)) state.done = data.done;
+      if (typeof data.budget === 'number') state.budget = data.budget;
+    } catch (e) {}
+  }
+
+  /* ---------- Atualiza resumo ---------- */
+
+  function updateSummary() {
+    var total = totalSpent();
+    var b = state.budget;
+    var availableEl = $('#available');
+    var progressWrap = $('#progressWrap');
+    var progressFill = $('#progressFill');
+    var clearBtn = $('#budgetClear');
+    var alertEl = $('#alert');
+
+    $('#total').textContent = fmt(total);
+
+    if (b === null || !isFinite(b)) {
+      availableEl.textContent = '—';
+      availableEl.className = 'amount muted';
+      progressWrap.hidden = true;
+      clearBtn.hidden = true;
+      alertEl.hidden = true;
+      return;
+    }
+
+    var rest = b - total;
+    availableEl.textContent = fmt(rest);
+    availableEl.className = 'amount' + (rest < 0 ? ' danger' : '');
+    progressWrap.hidden = false;
+    clearBtn.hidden = false;
+
+    var pct = b > 0 ? (total / b) * 100 : (total > 0 ? 100 : 0);
+    progressFill.style.width = Math.min(100, pct) + '%';
+    progressFill.className = 'progress-fill' +
+      (total > b ? ' over' : pct >= 80 ? ' warn' : '');
+
+    if (total > b) {
+      alertEl.hidden = false;
+      alertEl.className = 'alert danger';
+      alertEl.textContent = 'Orçamento ultrapassado em ' + fmt(total - b) + '.';
+    } else if (b > 0 && total >= b * 0.8) {
+      alertEl.hidden = false;
+      alertEl.className = 'alert warn';
+      alertEl.textContent = 'Atenção: ' + Math.round((total / b) * 100) +
+        '% do orçamento utilizado. Restam ' + fmt(b - total) + '.';
+    } else {
+      alertEl.hidden = true;
+    }
+  }
+
+  /* ---------- Renderização ---------- */
+
+  function render() {
+    updateSummary();
+    renderPending();
+    renderDone();
+  }
+
+  function renderPending() {
+    var list = $('#pendingList');
+    $('#pendingCount').textContent = state.items.length;
+    $('#emptyPending').hidden = state.items.length > 0;
+
+    list.innerHTML = state.items.map(function (it) {
+      var unit = it.unit || 'un';
+      var total = itemTotal(it.draft, it.qty, unit);
+      var hasPrice = safeValue(it.draft) > 0;
+
+      return '' +
+        '<li class="item" data-id="' + it.id + '">' +
+          '<div class="item-info">' +
+            '<span class="item-name">' + esc(it.name) + '</span>' +
+            (it.qty ? '<span class="item-qty">' + esc(qtyLabel(it.qty, unit)) + '</span>' : '') +
+          '</div>' +
+          '<div class="item-actions">' +
+            '<label class="money">' +
+              '<span>' + esc(priceLabel(unit)) + '</span>' +
+              '<input type="text" inputmode="decimal" placeholder="0,00" ' +
+                'value="' + esc(it.draft || '') + '" data-value ' +
+                'aria-label="Preço por ' + esc(unit) + ' de ' + esc(it.name) + '">' +
+            '</label>' +
+            (hasPrice ? '<span class="value">' + fmt(total) + '</span>' : '') +
+            '<button type="button" class="btn" data-ok>OK</button>' +
+            '<button type="button" class="btn-icon" data-remove ' +
+              'aria-label="Remover ' + esc(it.name) + '" title="Remover">✕</button>' +
+          '</div>' +
+        '</li>';
+    }).join('');
+  }
+
+  function renderDone() {
+    var list = $('#doneList');
+    $('#doneCount').textContent = state.done.length;
+    $('#emptyDone').hidden = state.done.length > 0;
+
+    list.innerHTML = state.done.map(function (d) {
+      var unit = d.unit || 'un';
+      var showUnit = (d.qty && parseQty(d.qty) !== 1) || unit !== 'un';
+      var unitPrice = d.unitPrice != null ? d.unitPrice : d.value;
+
+      return '' +
+        '<li class="item" data-id="' + d.id + '">' +
+          '<div class="item-info">' +
+            '<span class="item-name done">' + esc(d.name) + '</span>' +
+            (d.qty ? '<span class="item-qty">' + esc(qtyLabel(d.qty, unit)) + '</span>' : '') +
+          '</div>' +
+          '<div class="item-actions">' +
+            (showUnit ? '<span class="value muted">' + fmt(unitPrice) + ' /' + esc(unit) + '</span>' : '') +
+            '<span class="value">' + fmt(d.value) + '</span>' +
+            '<button type="button" class="btn-icon" data-undo ' +
+              'aria-label="Desfazer ' + esc(d.name) + '" title="Desfazer">↺</button>' +
+          '</div>' +
+        '</li>';
+    }).join('');
+  }
+
+  /* ---------- Ações ---------- */
+
+  function concludeItem(id, li) {
+    var idx = -1;
+    for (var i = 0; i < state.items.length; i++) {
+      if (state.items[i].id === id) { idx = i; break; }
+    }
+    if (idx < 0) return;
+
+    var item = state.items[idx];
+    var input = li.querySelector('[data-value]');
+    var raw = input ? input.value : item.draft;
+    var price = parseMoney(raw);
+
+    if (isNaN(price) || price < 0) {
+      if (input) {
+        input.classList.add('invalid');
+        input.focus();
+      }
+      return;
+    }
+
+    var unit = item.unit || 'un';
+    var value = itemTotal(raw, item.qty, unit);
+
+    state.items.splice(idx, 1);
+    state.done.unshift({
+      id: item.id,
+      name: item.name,
+      qty: item.qty,
+      unit: unit,
+      unitPrice: price,
+      value: value
+    });
+    save();
+    render();
+  }
+
+  function removeItem(id) {
+    state.items = state.items.filter(function (i) { return i.id !== id; });
+    save();
+    render();
+  }
+
+  function undoItem(id) {
+    var idx = -1;
+    for (var i = 0; i < state.done.length; i++) {
+      if (state.done[i].id === id) { idx = i; break; }
+    }
+    if (idx < 0) return;
+
+    var d = state.done[idx];
+    state.done.splice(idx, 1);
+    state.items.push({
+      id: d.id,
+      name: d.name,
+      qty: d.qty,
+      unit: d.unit || 'un',
+      draft: moneyToInput(d.unitPrice != null ? d.unitPrice : d.value)
+    });
+    save();
+    render();
+  }
+
+  /* ---------- Eventos ---------- */
+
+  // Adicionar item
+  $('#addForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nameEl = $('#itemName');
+    var qtyEl = $('#itemQty');
+    var unitEl = $('#itemUnit');
+    var name = nameEl.value.trim();
+    if (!name) return;
+
+    var qtyRaw = qtyEl.value.trim();
+    var qty = qtyRaw || '1';
+
+    state.items.push({
+      id: uid(),
+      name: name,
+      qty: qty,
+      unit: unitEl.value || 'un',
+      draft: ''
+    });
+    nameEl.value = '';
+    qtyEl.value = '';
+    unitEl.value = 'un';
+    nameEl.focus();
+    save();
+    render();
+  });
+
+  // Digitação do valor: recalcula total/orçamento em tempo real
+  $('#pendingList').addEventListener('input', function (e) {
+    var input = e.target.closest('[data-value]');
+    if (!input) return;
+    input.classList.remove('invalid');
+
+    var li = input.closest('.item');
+    for (var i = 0; i < state.items.length; i++) {
+      if (state.items[i].id === li.dataset.id) {
+        state.items[i].draft = input.value;
+        break;
+      }
+    }
+    save();
+    updateSummary();
+    // Atualiza o total calculado do item ao lado do input
+    var unit = (function () {
+      for (var j = 0; j < state.items.length; j++) {
+        if (state.items[j].id === li.dataset.id) return state.items[j].unit || 'un';
+      }
+      return 'un';
+    })();
+    var valueEl = li.querySelector('.value');
+    if (valueEl) {
+      var t = itemTotal(input.value, (function () {
+        for (var k = 0; k < state.items.length; k++) {
+          if (state.items[k].id === li.dataset.id) return state.items[k].qty;
+        }
+        return 1;
+      })(), unit);
+      valueEl.textContent = fmt(t);
+    }
+  });
+
+  // Enter no valor = concluir
+  $('#pendingList').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var input = e.target.closest('[data-value]');
+    if (!input) return;
+    e.preventDefault();
+    var okBtn = input.closest('.item').querySelector('[data-ok]');
+    if (okBtn) okBtn.click();
+  });
+
+  // Cliques na lista de pendentes
+  $('#pendingList').addEventListener('click', function (e) {
+    var li = e.target.closest('.item');
+    if (!li) return;
+    var id = li.dataset.id;
+
+    if (e.target.closest('[data-ok]')) {
+      concludeItem(id, li);
+    } else if (e.target.closest('[data-remove]')) {
+      removeItem(id);
+    }
+  });
+
+  // Desfazer item concluído
+  $('#doneList').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-undo]');
+    if (!btn) return;
+    var li = btn.closest('.item');
+    if (li) undoItem(li.dataset.id);
+  });
+
+  // Orçamento
+  $('#budgetInput').addEventListener('input', function (e) {
+    var raw = e.target.value.trim();
+    if (!raw) {
+      state.budget = null;
+    } else {
+      var v = parseMoney(raw);
+      state.budget = (isNaN(v) || v < 0) ? null : v;
+    }
+    save();
+    updateSummary();
+  });
+
+  $('#budgetClear').addEventListener('click', function () {
+    state.budget = null;
+    $('#budgetInput').value = '';
+    save();
+    updateSummary();
+    $('#budgetInput').focus();
+  });
+
+  // Mostrar / ocultar concluídos
+  $('#toggleDone').addEventListener('click', function () {
+    var wrap = $('#doneWrap');
+    var open = wrap.hidden;
+    wrap.hidden = !open;
+    this.textContent = open ? 'Ocultar' : 'Mostrar';
+    this.setAttribute('aria-expanded', String(open));
+  });
+
+  // Nova lista
+  $('#resetAll').addEventListener('click', function () {
+    if (!confirm('Iniciar uma nova lista? Todos os itens e o orçamento serão apagados.')) return;
+    state = { items: [], done: [], budget: null };
+    $('#budgetInput').value = '';
+    $('#doneWrap').hidden = false;
+    $('#toggleDone').textContent = 'Ocultar';
+    $('#toggleDone').setAttribute('aria-expanded', 'true');
+    save();
+    render();
+  });
+
+  /* ---------- Início ---------- */
+
+  load();
+  if (state.budget !== null && isFinite(state.budget)) {
+    $('#budgetInput').value = moneyToInput(state.budget);
+  }
+  render();
+
+})();
+</script>
+</body>
+</html>
